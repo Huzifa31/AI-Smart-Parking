@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Parking{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    {% if session.get('user_id') %}
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">🅿 SmartPark</a>
+        <nav>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('parking') }}">Parking</a>
+            <a href="{{ url_for('prediction') }}">AI Prediction</a>
+            {% if session.get('role') == 'admin' %}
+            <a href="{{ url_for('admin') }}">Admin</a>
+            {% endif %}
+        </nav>
+        <div class="profile">
+            <span>{{ session.get('username') }} · {{ session.get('role') }}</span>
+            <a class="logout" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </header>
+    {% endif %}
+
+    <main class="container {% if not session.get('user_id') %}login-container{% endif %}">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer>AI Smart Parking Availability & Finder · University Project Demo</footer>
+</body>
+</html>

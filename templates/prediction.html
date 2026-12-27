@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}AI prediction · SmartPark{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">MACHINE LEARNING</p><h1>AI availability prediction</h1><p class="muted">Estimate how busy the parking area may be at a selected time.</p></div>
+</div>
+<section class="content-card prediction-card">
+    <form method="POST" class="prediction-form">
+        <div><label for="day">Select day</label>
+            <select name="day" id="day">
+                {% for day in ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"] %}
+                <option value="{{ day }}" {% if selected_day == day %}selected{% endif %}>{{ day }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div><label for="hour">Select hour</label>
+            <select name="hour" id="hour">
+                {% for hour in range(7, 21) %}
+                <option value="{{ hour }}" {% if selected_hour == hour %}selected{% endif %}>{{ "%02d"|format(hour) }}:00</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="button" type="submit">Predict availability</button>
+    </form>
+    {% if result %}
+    <div class="prediction-result">
+        <p class="eyebrow">MODEL ESTIMATE</p>
+        <h2>{{ result.available }} spaces may be available</h2>
+        <div class="result-stats">
+            <div><strong>{{ result.occupied }}</strong><span>Predicted occupied</span></div>
+            <div><strong>{{ result.available }}</strong><span>Predicted available</span></div>
+            <div><strong>{{ result.percentage }}%</strong><span>Predicted occupancy</span></div>
+        </div>
+        <p class="muted">For {{ result.day }} at {{ "%02d"|format(result.hour) }}:00 · Capacity: {{ result.capacity }}</p>
+    </div>
+    {% endif %}
+</section>
+<div class="notice"><strong>Important:</strong> This first version uses generated demo training data to demonstrate machine learning. Its estimates are not live sensor readings or guaranteed spaces. Replace the sample data with real campus occupancy records for meaningful predictions.</div>
+{% endblock %}

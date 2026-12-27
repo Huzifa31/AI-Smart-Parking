@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Parking spaces · SmartPark{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">LIVE STATUS</p><h1>Parking spaces</h1><p class="muted">Green means available; red means occupied.</p></div>
+</div>
+<div class="filter-row">
+    <span>Filter by zone:</span>
+    {% for zone in ["All", "A", "B", "C"] %}
+        <a class="filter {% if selected_zone == zone %}active{% endif %}" href="{{ url_for('parking', zone=zone) }}">{{ zone }}</a>
+    {% endfor %}
+</div>
+<div class="parking-grid">
+    {% for space in spaces %}
+    <article class="space-card {{ 'is-available' if space.status == 'Available' else 'is-occupied' }}">
+        <div class="space-top"><span class="space-car">🚗</span><span class="zone-tag">Zone {{ space.zone }}</span></div>
+        <h3>{{ space.space_number }}</h3>
+        <p class="status-label">{{ space.status }}</p>
+        {% if session.get('role') in ['admin', 'attendant'] %}
+        <form method="POST" action="{{ url_for('update_space', space_id=space.id) }}">
+            <select name="status" aria-label="Change status">
+                <option value="Available" {% if space.status == 'Available' %}selected{% endif %}>Available</option>
+                <option value="Occupied" {% if space.status == 'Occupied' %}selected{% endif %}>Occupied</option>
+            </select>
+            <button class="small-button" type="submit">Update</button>
+        </form>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+{% if session.get('role') == 'driver' %}
+<p class="hint">You are signed in as a driver. Ask a parking attendant to update a space's status.</p>
+{% endif %}
+{% endblock %}

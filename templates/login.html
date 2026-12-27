@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Login · SmartPark{% endblock %}
+{% block content %}
+<section class="login-card">
+    <div class="logo-circle">🅿</div>
+    <p class="eyebrow">SMART PARKING SYSTEM</p>
+    <h1>Welcome back</h1>
+    <p class="muted">Sign in to check parking availability and predictions.</p>
+    <form method="POST" class="form">
+        <label>Username</label>
+        <input name="username" placeholder="Enter username" required>
+        <label>Password</label>
+        <input name="password" type="password" placeholder="Enter password" required>
+        <button type="submit" class="button full">Login</button>
+    </form>
+    <div class="demo-accounts">
+        <strong>Demo accounts</strong>
+        <p>Admin: <code>admin</code> / <code>admin123</code></p>
+        <p>Attendant: <code>attendant</code> / <code>attendant123</code></p>
+        <p>Driver: <code>driver</code> / <code>driver123</code></p>
+    </div>
+</section>
+{% endblock %}

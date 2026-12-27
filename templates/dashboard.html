@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SmartPark{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">OVERVIEW</p>
+        <h1>Parking Dashboard</h1>
+        <p class="muted">A quick look at your campus parking area.</p>
+    </div>
+    <a class="button" href="{{ url_for('parking') }}">View parking spaces →</a>
+</div>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <div class="stat-icon blue">▦</div><p>Total spaces</p><h2>{{ total }}</h2><span>Across all zones</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon green">✓</div><p>Available</p><h2>{{ available }}</h2><span>Ready to park</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon red">▣</div><p>Occupied</p><h2>{{ occupied }}</h2><span>Currently in use</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon purple">%</div><p>Occupancy</p><h2>{{ percentage }}%</h2><span>Current usage</span>
+    </article>
+</section>
+
+<section class="content-card">
+    <div class="section-heading">
+        <div><h2>Hourly parking trend</h2><p class="muted">Illustrative AI model estimate for Monday.</p></div>
+        <a href="{{ url_for('prediction') }}" class="text-link">Open AI prediction →</a>
+    </div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+</section>
+<script>
+const trendData = {{ trends|tojson }};
+new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+        labels: trendData.map(item => item.hour),
+        datasets: [{
+            label: 'Predicted occupied spaces',
+            data: trendData.map(item => item.occupied),
+            borderColor: '#3563e9',
+            backgroundColor: 'rgba(53,99,233,.12)',
+            fill: true,
+            tension: .35
+        }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, max: 30, title: {display:true, text:'Occupied spaces'} } } }
+});
+</script>
+{% endblock %}
