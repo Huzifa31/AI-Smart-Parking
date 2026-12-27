@@ -48,3 +48,27 @@ IMPORTANT PROJECT LIMITATIONS
 - Predictions are estimates, not guaranteed availability.
 - The database file is generated automatically. To reset the demo data, stop the app and delete database.db, then run app.py again.
 - For deployment, change SECRET_KEY and remove or change demo passwords.
+
+RAILWAY DEPLOYMENT
+This project is configured for Railway Railpack with railpack.json. It uses
+SQLite, so attach a Railway Volume to the service at /data before deploying.
+Keep one service replica when using this SQLite setup.
+
+1. Push this project to a GitHub repository and create a Railway project from it.
+2. In the web service settings, add a Volume mounted at /data.
+3. In the service settings, set the health check path to /health.
+4. Add these service variables before the first deployment:
+      DATABASE_PATH=/data/database.db
+      SECRET_KEY=<a long random secret>
+      ADMIN_USERNAME=<your admin username>
+      ADMIN_PASSWORD=<a unique password with at least 12 characters>
+      APP_ENV=production
+5. Deploy. Railpack installs the Python requirements and starts Gunicorn using
+   railpack.json. The database and initial admin account are created
+   automatically.
+6. Generate a Railway domain and open it to sign in with ADMIN_USERNAME and
+   ADMIN_PASSWORD.
+
+Do not enable ENABLE_DEMO_USERS in production. The SQLite volume is suitable
+for this small, single-instance prototype; use a managed database such as
+PostgreSQL if you need multiple replicas or higher write concurrency.

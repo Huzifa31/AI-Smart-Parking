@@ -8,8 +8,39 @@ import os
 from ai.prediction import predict_occupancy, get_hourly_trends
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-for-your-own-project")
-DB_PATH = os.path.join(os.path.dirname(__file__), "database.db")
+IS_DEPLOYMENT = bool(
+    os.environ.get("RAILWAY_ENVIRONMENT")
+    or os.environ.get("APP_ENV", "").lower() == "production"
+)
+secret_key = os.environ.get("SECRET_KEY")
+if IS_DEPLOYMENT and not secret_key:
+    raise RuntimeError("Set SECRET_KEY in the deployment environment.")
+app.secret_key = secret_key or "local-development-only-secret-key"
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=IS_DEPLOYMENT,
+)
+
+DB_PATH = os.environ.get(
+    "DATABASE_PATH",
+    os.path.join(os.path.dirname(__file__), "database.db")
+)
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").strip()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+if bool(ADMIN_USERNAME) != bool(ADMIN_PASSWORD):
+    raise RuntimeError("Set both ADMIN_USERNAME and ADMIN_PASSWORD, or neither.")
+if IS_DEPLOYMENT and (not ADMIN_USERNAME or len(ADMIN_PASSWORD) < 12):
+    raise RuntimeError(
+        "Set ADMIN_USERNAME and an ADMIN_PASSWORD of at least 12 characters "
+        "in the deployment environment."
+    )
+
+ENABLE_DEMO_USERS = os.environ.get(
+    "ENABLE_DEMO_USERS", "false" if IS_DEPLOYMENT else "true"
+).strip().lower() in {"1", "true", "yes"}
+if IS_DEPLOYMENT and ENABLE_DEMO_USERS:
+    raise RuntimeError("ENABLE_DEMO_USERS must be disabled in production.")
 
 
 def get_db():
@@ -19,6 +50,10 @@ def get_db():
 
 
 def init_db():
+    db_directory = os.path.dirname(DB_PATH)
+    if db_directory:
+        os.makedirs(db_directory, exist_ok=True)
+
     conn = get_db()
     cur = conn.cursor()
 
@@ -47,18 +82,33 @@ def init_db():
         )
     """)
 
-    # Demo accounts are created only the first time the database is initialized.
-    demo_users = [
-        ("admin", "admin123", "admin"),
-        ("attendant", "attendant123", "attendant"),
-        ("driver", "driver123", "driver"),
-    ]
+    demo_users = []
+    if ENABLE_DEMO_USERS:
+        demo_users = [
+            ("admin", "admin123", "admin"),
+            ("attendant", "attendant123", "attendant"),
+            ("driver", "driver123", "driver"),
+        ]
     for username, password, role in demo_users:
         cur.execute("SELECT id FROM users WHERE username = ?", (username,))
         if cur.fetchone() is None:
             cur.execute(
                 "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
                 (username, generate_password_hash(password), role)
+            )
+
+    if ADMIN_USERNAME and ADMIN_PASSWORD:
+        password_hash = generate_password_hash(ADMIN_PASSWORD)
+        cur.execute("SELECT id FROM users WHERE username = ?", (ADMIN_USERNAME,))
+        if cur.fetchone() is None:
+            cur.execute(
+                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+                (ADMIN_USERNAME, password_hash, "admin")
+            )
+        else:
+            cur.execute(
+                "UPDATE users SET password_hash = ?, role = 'admin' WHERE username = ?",
+                (password_hash, ADMIN_USERNAME)
             )
 
     cur.execute("SELECT COUNT(*) AS count FROM parking_spaces")
@@ -131,6 +181,16 @@ def home():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
+
+
+@app.route("/health")
+def health():
+    conn = get_db()
+    try:
+        conn.execute("SELECT 1").fetchone()
+    finally:
+        conn.close()
+    return {"status": "ok"}
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -238,6 +298,8 @@ def admin():
     )
 
 
+init_db()
+
+
 if __name__ == "__main__":
-    init_db()
-    app.run(debug=True)
+    app.run(debug=not IS_DEPLOYMENT)
